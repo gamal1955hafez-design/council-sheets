@@ -461,6 +461,7 @@ td.noprac .nm.none{color:#bbb}
     ev.setUint32(12, cdSize, true); ev.setUint32(16, offset, true);
     return new Blob(chunks.concat(central, [eocd]), { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
   }
+  var DOC_CELL_SZ = 18, DOC_ROW_H = 300;
   function wRun(text, o) {
     o = o || {};
     var rpr = '<w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:rtl/>' +
@@ -484,7 +485,7 @@ td.noprac .nm.none{color:#bbb}
       (c.shade ? '<w:shd w:val="clear" w:color="auto" w:fill="' + c.shade + '"/>' : '') +
       '<w:tcMar><w:top w:w="15" w:type="dxa"/><w:bottom w:w="15" w:type="dxa"/><w:start w:w="40" w:type="dxa"/><w:end w:w="40" w:type="dxa"/></w:tcMar>' +
       '<w:vAlign w:val="center"/></w:tcPr>';
-    return '<w:tc>' + tcpr + wP(c.t == null ? '' : c.t, { b: c.b, sz: c.sz || 18, align: c.align || 'center', space: 0 }) + '</w:tc>';
+    return '<w:tc>' + tcpr + wP(c.t == null ? '' : c.t, { b: c.b, sz: c.sz || DOC_CELL_SZ, align: c.align || 'center', space: 0 }) + '</w:tc>';
   }
   function wTable(rows, widths, opts) {
     opts = opts || {};
@@ -602,6 +603,13 @@ td.noprac .nm.none{color:#bbb}
       var head2 = [{ t: 'م', b: true }, { t: 'الفرقة / المستوى', b: true }, { t: 'المادة', b: true }, { t: 'الجزء', b: true }, { t: 'أسماء السادة الممتحنين', b: true, span: 3 }];
       var b2 = [];
       var krows = (ki === 1) ? rows.filter(function (c) { return c.in_practical !== false; }) : rows.filter(function (c) { return c.in_oral !== false; });
+      var cnt = 0;
+      krows.forEach(function (r) {
+        var pp = splitNames(cellValue(kind, r.c.offering_id, 'parts', PARTS));
+        cnt += (pp.length || splitNames(PARTS).length);
+      });
+      DOC_ROW_H = cnt > 18 ? 235 : (cnt > 12 ? 265 : 300);
+      DOC_CELL_SZ = cnt > 18 ? 15 : (cnt > 12 ? 16 : 18);
       krows.forEach(function (r, idx) {
         var parts = splitNames(cellValue(kind, r.c.offering_id, 'parts', PARTS));
         if (!parts.length) parts = splitNames(PARTS);
@@ -618,7 +626,7 @@ td.noprac .nm.none{color:#bbb}
           b2.push(row);
         });
       });
-      body += wTable([head2].concat(b2), [500, 1400, 1900, 1600, 1500, 1500, 1500], { headerRows: 1, rowH: 280 });
+      body += wTable([head2].concat(b2), [500, 1400, 1900, 1600, 1500, 1500, 1500], { headerRows: 1, rowH: DOC_ROW_H });
       body += signXml(true);
     });
     
