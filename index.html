@@ -172,14 +172,16 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
   async function load() { /* data comes from bootData() */ }
 
   function unitName(id) { var u = S.units.filter(function (x) { return x.id === id; })[0]; return u ? u.name : ''; }
-  function staffList() {
+  function staffList(unitId) {
     var out = [];
+    var uid = unitId || S.unit;
     S.members.forEach(function (m) {
       if (m.active === false) return;
-      var ms = S.memberships.filter(function (x) { return x.member_id === m.id; });
-      out.push({ label: (m.title ? m.title + '/ ' : '') + m.name, unit: ms.length ? unitName(ms[0].unit_id) : 'بدون وحدة' });
+      var ms = S.memberships.filter(function (x) { return x.member_id === m.id && x.unit_id === uid; });
+      if (!ms.length) return;
+      out.push({ label: (m.title ? m.title + '/ ' : '') + m.name, unit: unitName(uid) });
     });
-    out.sort(function (a, b) { return a.unit.localeCompare(b.unit, 'ar') || a.label.localeCompare(b.label, 'ar'); });
+    out.sort(function (a, b) { return a.label.localeCompare(b.label, 'ar'); });
     return out;
   }
   function coursesOf() {
@@ -325,13 +327,13 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
     if (!TP.cell) { el.hidden = true; return; }
     var chosen = splitNames(TP.cell.getAttribute('data-names') || '');
     var q = TP.q.trim();
-    var staff = staffList().filter(function (s) { return !q || s.label.indexOf(q) >= 0; });
+    var staff = staffList(S.unit).filter(function (s) { return !q || s.label.indexOf(q) >= 0; });
     var groups = {}; staff.forEach(function (s) { (groups[s.unit] = groups[s.unit] || []).push(s); });
     var itemHtml = function (s) {
       var on = chosen.indexOf(s.label) >= 0;
       return '<button type="button" class="tp-item' + (on ? ' on' : '') + '" data-name="' + esc(s.label) + '"><span class="tick">' + (on ? '✓' : '') + '</span><span>' + esc(s.label) + '</span></button>';
     };
-    var rec = recentList().filter(function (n) { return !q || n.indexOf(q) >= 0; }).slice(0, 8);
+    var rec = recentList().filter(function (n) { return staff.some(function (s) { return s.label === n; }); }).slice(0, 8);
     var recHtml = rec.length ? '<div class="tp-grp">المستخدمة قبل كده</div>' + rec.map(function (n) { return itemHtml({ label: n }); }).join('') : '';
     var list = recHtml + Object.keys(groups).map(function (g) {
       return '<div class="tp-grp">' + esc(g) + '</div>' + groups[g].map(itemHtml).join('');
