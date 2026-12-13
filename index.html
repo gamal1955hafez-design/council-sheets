@@ -91,6 +91,15 @@ td.part .ptxt{outline:none;border-bottom:1px dashed transparent;display:inline-b
 td.part .ptxt:hover{border-bottom-color:#cbbf9f;background:#fbf8ef}
 td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
 @media print{td.part .ptxt{border-bottom-color:transparent;background:none}}
+.cls{position:fixed;inset:0;background:rgba(21,36,32,.45);display:flex;align-items:center;justify-content:center;z-index:80;padding:16px}
+.cls-box{background:#fff;border-radius:14px;padding:18px;max-width:540px;width:100%;max-height:82vh;overflow:auto;box-shadow:0 20px 50px rgba(21,36,32,.25)}
+.cls-box h3{margin:0 0 6px;font-size:17px;color:var(--green)}
+.cls-hint{font-size:12.5px;color:var(--muted);margin:0 0 12px}
+.cls-row{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #eee;font-size:14px}
+.cls-row input{width:20px;height:20px;flex:0 0 auto}
+.cls-row span{flex:1}
+#cls-close{margin-top:14px;width:100%}
+td.noprac .nm.none{color:#bbb}
 </style>
 </head>
 <body>
@@ -113,6 +122,7 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
       <span class="sp"></span>
       <span class="hint">اضغط السهم ▾ جنب أي خانة لاختيار الأسماء</span>
       <button class="btn ghost" id="changename" type="button">تغيير الاسم</button>
+      <button class="btn ghost" id="classify" type="button">تصنيف المقررات</button>
       <button class="btn ghost" id="print">طباعة / PDF</button>
       <button class="btn" id="word">تنزيل Word</button>
     </div>
@@ -120,6 +130,14 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
   </div>
 </div>
 
+<div id="cls" class="cls" hidden>
+  <div class="cls-box">
+    <h3>تصنيف مقررات الوحدة</h3>
+    <p class="cls-hint">شيل العلامة من المقرر اللي مالوش جزء عملي (نظري فقط). التغيير بيتحفظ لكل الأجهزة.</p>
+    <div id="cls-list"></div>
+    <button class="btn" id="cls-close" type="button">تم</button>
+  </div>
+</div>
 <script>
   function xesc(t) { return String(t == null ? '' : t).replace(/[&<>]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]; }); }
 (function () {
@@ -222,7 +240,7 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
   /* ---------- sheets ---------- */
   function head() {
     return '<div class="sheet-head"><div class="sh-c1">جامعة طنطا</div><div class="sh-c2">كلية علوم الرياضة</div>' +
-      '<div class="sh-c3">قسم: الجمباز والتمرينات والتعبير الحركي</div></div><div class="rule"></div>';
+      '<div class="sh-c3">قسم: الجمباز والتمرينات والتعبير الحركي والعروض الرياضية</div></div><div class="rule"></div>';
   }
   function sig(extra) {
     var s = '<div class="sign"><div><span>رئيس القسم</span><b class="sig" contenteditable="true" data-sign="head">أ.د/ إيمان حافظ</b></div>' +
@@ -242,7 +260,9 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
         '<td data-lbl="المادة" class="crs">' + esc(c.name) + '</td>' +
         namesCell('plan', c.offering_id, 'prof', c.professor, 'أستاذ المقرر', 2) +
         namesCell('plan', c.offering_id, 'th', c.theory, 'القائم بتدريس النظرى') +
-        namesCell('plan', c.offering_id, 'pr', c.practical, 'القائم بتدريس التطبيقى') +
+        (c.practical_on === false
+          ? '<td data-lbl="القائم بتدريس التطبيقى" class="noprac"><span class="nm none">—</span></td>'
+          : namesCell('plan', c.offering_id, 'pr', c.practical, 'القائم بتدريس التطبيقى')) +
         '<td data-lbl="عدد الشعب">' + num(c.sections) + '</td></tr>';
     }).join('');
     return sheet('<h3 class="sheet-title">الخطة الدراسية للفصل الدراسى ' + esc(S.term) + ' للعام الجامعى ' + AY + ' وحدة (' + esc(unitName(S.unit)) + ')</h3>' +
@@ -301,7 +321,7 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
     $('#sheets').innerHTML =
       sheetPlan(rows) +
       sheetExaminers('لجلسات الشفوي', 'oral', rows, PARTS) +
-      sheetExaminers('لجانات الامتحانات التطبيقية', 'prac', rows, PARTS) +
+      sheetExaminers('لجانات الامتحانات التطبيقية', 'prac', rows.filter(function (c) { return c.practical_on !== false; }), PARTS) +
       sheetCorrectors(rows) +
       sheetSubject(rows);
     [].slice.call(document.querySelectorAll('.pick')).forEach(function (c) {
@@ -523,7 +543,7 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
     var t = function (txt, o) { o = o || {}; if (pb) { o.pb = true; pb = false; } return wP(txt, o); };
     return t('جامعة طنطا', { align: 'center', b: true, sz: 18, space: 20 }) +
       t('كلية علوم الرياضة', { align: 'center', b: true, sz: 18, space: 20 }) +
-      t('قسم : الجمباز والتمرينات والتعبير الحركي', { align: 'center', b: true, sz: 16, space: 20 }) +
+      t('قسم : الجمباز والتمرينات والتعبير الحركي والعروض الرياضية', { align: 'center', b: true, sz: 15, space: 20 }) +
       t('ـــــــــــــــــــــــــــــــ', { align: 'center', sz: 14, space: 20 });
   }
   function signXml(extra) {
@@ -568,7 +588,7 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
     rows.forEach(function (r) {
       b1.push([{ t: r.c.level || '' }, { t: r.c.name, shade: 'FBE5D6' },
         { t: r.pick('plan', 'prof', r.c.professor) }, { t: r.pick('plan', 'th', r.c.theory) },
-        { t: r.pick('plan', 'pr', r.c.practical) }, { t: num(r.c.sections) }]);
+        { t: (r.c.practical_on === false ? '' : r.pick('plan', 'pr', r.c.practical)) }, { t: num(r.c.sections) }]);
     });
     body += wTable([head1].concat(b1), [1500, 2000, 2000, 2000, 2000, 800], { headerRows: 1 });
     body += signXml(false);
@@ -582,7 +602,8 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
       body += wP('للفصل الدراسي ' + S.term + ' للعام الجامعي ' + AY + ' م', { align: 'center', b: true, sz: 20 });
       var head2 = [{ t: 'م', b: true }, { t: 'الفرقة / المستوى', b: true }, { t: 'المادة', b: true }, { t: 'الجزء', b: true }, { t: 'أسماء السادة الممتحنين', b: true, span: 3 }];
       var b2 = [];
-      rows.forEach(function (r, idx) {
+      var krows = (ki === 1) ? rows.filter(function (c) { return c.practical_on !== false; }) : rows;
+      krows.forEach(function (r, idx) {
         var parts = splitNames(cellValue(kind, r.c.offering_id, 'parts', PARTS));
         if (!parts.length) parts = splitNames(PARTS);
         parts.forEach(function (p, pi) {
@@ -657,6 +678,40 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
     $('#term').innerHTML = TERMS.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('');
     $('#term').value = S.term;
   }
+
+  async function setPractical(offeringId, val) {
+    var r = await fetch(SB_URL + '/rest/v1/rpc/gc_set_practical', { method: 'POST',
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_code: savedCode(), p_offering: offeringId, p_practical: val }) });
+    if (!r.ok) throw new Error('save_failed');
+    var d = await r.json();
+    if (!d || !d.ok) throw new Error('save_failed');
+    S.courses.forEach(function (c) { if (c.offering_id === offeringId) c.practical_on = val; });
+    render();
+  }
+  function clsRender() {
+    var rows = coursesOf();
+    var box = $('#cls-list');
+    if (!rows.length) { box.innerHTML = '<p style="font-size:13px">مفيش مقررات للوحدة دي في الفصل ده.</p>'; return; }
+    box.innerHTML = rows.map(function (c) {
+      var on = c.practical_on !== false;
+      return '<label class="cls-row"><input type="checkbox" data-off="' + esc(c.offering_id) + '"' + (on ? ' checked' : '') + '>' +
+        '<span>' + esc(c.name) + ' <small style="color:#888">(' + esc(c.level || '') + ')</small></span></label>';
+    }).join('');
+    [].slice.call(box.querySelectorAll('input[data-off]')).forEach(function (inp) {
+      inp.addEventListener('change', async function () {
+        var id = this.getAttribute('data-off'), val = this.checked;
+        this.disabled = true;
+        try { await setPractical(id, val); }
+        catch (e) { this.checked = !val; alert('مقدرتش أحفظ، جرّب تاني'); }
+        this.disabled = false;
+      });
+    });
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('#classify')) { clsRender(); $('#cls').hidden = false; return; }
+    if (e.target.closest('#cls-close') || e.target.id === 'cls') { $('#cls').hidden = true; }
+  });
 
   function enterApp(name) {
     S.me = { name: name || '' };
