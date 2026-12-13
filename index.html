@@ -207,10 +207,10 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
   }
 
   /* ---------- cells ---------- */
-  function namesCell(kind, id, field, dflt, lbl) {
+  function namesCell(kind, id, field, dflt, lbl, max) {
     var v = cellValue(kind, id, field, dflt);
     var names = splitNames(v);
-    return '<td class="pick" data-lbl="' + esc(lbl) + '" data-kind="' + kind + '" data-id="' + esc(id) + '" data-field="' + esc(field) + '" data-dflt="' + esc(dflt || '') + '">' +
+    return '<td class="pick" data-lbl="' + esc(lbl) + '" data-kind="' + kind + '" data-id="' + esc(id) + '" data-field="' + esc(field) + '" data-dflt="' + esc(dflt || '') + '"' + (max ? ' data-max="' + max + '"' : '') + '>' +
       '<div class="names">' + (names.length ? names.map(function (n) { return '<span class="nm">' + esc(n) + '</span>'; }).join('') : '<span class="nm none">……………</span>') + '</div>' +
       '<button type="button" class="arrow" data-pick="1" aria-label="اختيار الأسماء">▾</button></td>';
   }
@@ -240,7 +240,7 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
     var body = rows.map(function (c) {
       return '<tr><td data-lbl="المستوى">' + esc(c.level || '') + '</td>' +
         '<td data-lbl="المادة" class="crs">' + esc(c.name) + '</td>' +
-        namesCell('plan', c.offering_id, 'prof', c.professor, 'أستاذ المقرر') +
+        namesCell('plan', c.offering_id, 'prof', c.professor, 'أستاذ المقرر', 2) +
         namesCell('plan', c.offering_id, 'th', c.theory, 'القائم بتدريس النظرى') +
         namesCell('plan', c.offering_id, 'pr', c.practical, 'القائم بتدريس التطبيقى') +
         '<td data-lbl="عدد الشعب">' + num(c.sections) + '</td></tr>';
@@ -339,7 +339,7 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
       return '<div class="tp-grp">' + esc(g) + '</div>' + groups[g].map(itemHtml).join('');
     }).join('');
     el.innerHTML = '<input class="tp-q" placeholder="ابحث بالحرف…" value="' + esc(TP.q) + '"><div class="tp-list">' + (list || '<p style="margin:8px;font-size:12.5px">لا يوجد اسم مطابق</p>') + '</div>' +
-      '<div class="tp-foot"><button type="button" class="tp-done">تم</button><button type="button" class="tp-clear">مسح الخانة</button></div>';
+      '<div class="tp-foot"><button type="button" class="tp-done">تم</button><button type="button" class="tp-clear">مسح الخانة</button><span class="tp-hint" hidden></span></div>';
     el.hidden = false;
     var inp = el.querySelector('.tp-q');
     inp.addEventListener('input', function () { TP.q = this.value; tpRender(); var i2 = tp().querySelector('.tp-q'); i2.focus(); i2.setSelectionRange(i2.value.length, i2.value.length); });
@@ -377,6 +377,12 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
       var name = t.getAttribute('data-name');
       var names = splitNames(TP.cell.getAttribute('data-names') || '');
       var i = names.indexOf(name);
+      var mx = Number(TP.cell.getAttribute('data-max') || 0);
+      if (i < 0 && mx && names.length >= mx) {
+        var hintEl = document.getElementById('tp') && document.getElementById('tp').querySelector('.tp-hint');
+        if (hintEl) { hintEl.textContent = 'الخانة دي بتاخد ' + mx + ' أسماء كتير'; hintEl.hidden = false; }
+        return;
+      }
       if (i >= 0) names.splice(i, 1); else names.push(name);
       TP.cell.setAttribute('data-names', names.join('، '));
       paint(TP.cell); persist(TP.cell);
