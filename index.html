@@ -497,10 +497,10 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
   /* ---------- docx ---------- */
   function docHeaderXml() {
     var t = function (txt, o) { return wP(txt, o); };
-    return t('جامعة طنطا', { align: 'center', b: true, sz: 22 }) +
-      t('كلية علوم الرياضة', { align: 'center', b: true, sz: 22 }) +
-      t('قسم : الجمباز والتمرينات والتعبير الحركي', { align: 'center', b: true, sz: 20 }) +
-      t('ـــــــــــــــــــــــــــــــ', { align: 'center', sz: 18 });
+    return t('جامعة طنطا', { align: 'center', b: true, sz: 18, space: 20 }) +
+      t('كلية علوم الرياضة', { align: 'center', b: true, sz: 18, space: 20 }) +
+      t('قسم : الجمباز والتمرينات والتعبير الحركي', { align: 'center', b: true, sz: 16, space: 20 }) +
+      t('ـــــــــــــــــــــــــــــــ', { align: 'center', sz: 14, space: 20 });
   }
   function signXml(extra) {
     var row = function (a, b, c) {
@@ -508,7 +508,7 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
         [{ t: signVal('head', 'أ.د/ إيمان حافظ'), sz: 20 }, { t: signVal('vice', 'أ.د/ فاطمة بسيوني'), sz: 20 }, { t: signVal('dean', 'أ.د/ هاني سعيد عبدالمنعم'), sz: 20 }]],
         [3000, 3400, 3400], {});
     };
-    var out = wP('', { sz: 12 });
+    var out = '';
     out += row('رئيس القسم', 'وكيل الكلية لشئون التعليم والطلاب', 'يعتمد،، عميد الكلية');
     if (extra) {
       out += wP('', { sz: 12 });
@@ -553,8 +553,8 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
     /* 2 — oral, 3 — practical */
     ['oral', 'prac'].forEach(function (kind, ki) {
       body += docHeaderXml();
-      body += wP('بيــــــــــان', { align: 'center', b: true, sz: 22 });
-      body += wP(ki === 0 ? 'بتشكيل لجان الممتحنين لجلسات الشفوي لمواد القسم' : 'بتشكيل لجان الممتحنين لجلسات العملي لمواد القسم', { align: 'center', b: true, sz: 22 });
+      body += wP('بيــــــــــان', { align: 'center', b: true, sz: 18, space: 20 });
+      body += wP(ki === 0 ? 'بتشكيل لجان الممتحنين لجلسات الشفوي لمواد القسم' : 'بتشكيل لجان الممتحنين لجلسات العملي لمواد القسم', { align: 'center', b: true, sz: 18, space: 20 });
       body += wP('للفصل الدراسي ' + S.term + ' للعام الجامعي ' + AY + ' م', { align: 'center', b: true, sz: 20 });
       var head2 = [{ t: 'م', b: true }, { t: 'الفرقة / المستوى', b: true }, { t: 'المادة', b: true }, { t: 'الجزء', b: true }, { t: 'أسماء السادة الممتحنين', b: true, span: 3 }];
       var b2 = [];
@@ -582,7 +582,7 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
 
     /* 4 — correctors */
     body += docHeaderXml();
-    body += wP('بيــــــــــان', { align: 'center', b: true, sz: 22 });
+    body += wP('بيــــــــــان', { align: 'center', b: true, sz: 18, space: 20 });
     body += wP('بتشكيل لجان الممتحنين لجلسات المصححين وواضعي الاسئلة لمواد القسم', { align: 'center', b: true, sz: 22 });
     body += wP('للفصل الدراسي ' + S.term + ' للعام الجامعي ' + AY + ' م', { align: 'center', b: true, sz: 20 });
     var head4 = [{ t: 'م', b: true }, { t: 'الفرقة / المستوى', b: true }, { t: 'المادة', b: true }, { t: 'واضعى الاسئلة', b: true }, { t: 'أسماء السادة المصححين', b: true }];
@@ -596,7 +596,7 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
 
     /* 5 — subject committee */
     body += docHeaderXml();
-    body += wP('بيــــــــــان', { align: 'center', b: true, sz: 22 });
+    body += wP('بيــــــــــان', { align: 'center', b: true, sz: 18, space: 20 });
     body += wP('بتشكيل لجان الممتحنين للجنة المادة لمواد القسم', { align: 'center', b: true, sz: 22 });
     body += wP('للفصل الدراسي ' + S.term + ' للعام الجامعي ' + AY, { align: 'center', b: true, sz: 20 });
     var head5 = [{ t: 'م', b: true }, { t: 'الفرقة / المستوى', b: true }, { t: 'المادة', b: true }, { t: 'أستاذ المادة', b: true }, { t: 'وكيل الكلية', b: true }, { t: 'رئيس الكنترول', b: true }];
