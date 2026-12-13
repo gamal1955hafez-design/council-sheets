@@ -460,7 +460,7 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
       return '<w:tr>' + (opts.rowH ? '<w:trPr><w:trHeight w:val="' + opts.rowH + '" w:hRule="atLeast"/></w:trPr>' : '') + cells + '</w:tr>';
     }).join('');
     return '<w:tbl><w:tblPr><w:bidiVisual/><w:tblW w:w="' + total + '" w:type="dxa"/>' + borders +
-      '<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>' + grid + '</w:tblGrid>' + body + '</w:tbl>' + wP('');
+      '<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>' + grid + '</w:tblGrid>' + body + '</w:tbl>' + wP('', { sz: 2, space: 0 });
   }
   function buildDocx(bodyXml, landscape) {
     var sect = landscape
@@ -574,7 +574,7 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
           b2.push(row);
         });
       });
-      body += wTable([head2].concat(b2), [500, 1400, 1900, 1600, 1500, 1500, 1500], { headerRows: 1, rowH: 300 });
+      body += wTable([head2].concat(b2), [500, 1400, 1900, 1600, 1500, 1500, 1500], { headerRows: 1, rowH: 280 });
       body += signXml(true);
     });
     
