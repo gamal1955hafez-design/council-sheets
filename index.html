@@ -259,7 +259,7 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
           '<td rowspan="' + parts.length + '" data-lbl="الفرقة">' + esc(c.level || '') + '</td>' +
           '<td rowspan="' + parts.length + '" data-lbl="المادة" class="crs">' + esc(c.name) + '</td>' : '') +
           '<td data-lbl="الجزء" class="part"><span class="ptxt" contenteditable="true" data-kind="' + kind + '" data-id="' + esc(c.offering_id) + '" data-idx="' + i + '">' + esc(p) + '</span></td>' +
-          namesCell(kind, c.offering_id, 'e' + i, '', 'الممتحنين', 1) +
+          namesCell(kind, c.offering_id, 'e' + i, '', 'الممتحنين') +
           '</tr>';
       }).join('');
     }).join('');
@@ -285,8 +285,8 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
       return '<tr><td data-lbl="م">' + (i + 1) + '</td><td data-lbl="الفرقة">' + esc(c.level || '') + '</td>' +
         '<td data-lbl="المادة" class="crs">' + esc(c.name) + '</td>' +
         namesCell('subj', c.offering_id, 'prof', c.professor, 'أستاذ المادة') +
-        namesCell('subj', c.offering_id, 'vice', 'أ.د/ فاطمة بسيوني', 'وكيل الكلية', 1) +
-        namesCell('subj', c.offering_id, 'ctrl', '', 'رئيس الكنترول', 1) + '</tr>';
+        namesCell('subj', c.offering_id, 'vice', 'أ.د/ فاطمة بسيوني', 'وكيل الكلية') +
+        namesCell('subj', c.offering_id, 'ctrl', '', 'رئيس الكنترول') + '</tr>';
     }).join('');
     return sheet('<h3 class="sheet-title">بيــــــــــان<br>بتشكيل لجان الممتحنين للجنة المادة لمواد القسم<br>للفصل الدراسي ' + esc(S.term) + ' للعام الجامعي ' + AY + '</h3>' +
       '<table><thead><tr><th style="width:40px">م</th><th style="width:130px">الفرقة / المستوى</th><th style="width:190px">المادة</th>' +
