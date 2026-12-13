@@ -504,7 +504,7 @@ td.noprac .nm.none{color:#bbb}
       return '<w:tr>' + (opts.rowH ? '<w:trPr><w:trHeight w:val="' + opts.rowH + '" w:hRule="atLeast"/></w:trPr>' : '') + cells + '</w:tr>';
     }).join('');
     return '<w:tbl><w:tblPr><w:bidiVisual/><w:tblW w:w="' + total + '" w:type="dxa"/>' + borders +
-      '<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>' + grid + '</w:tblGrid>' + body + '</w:tbl>' + wP('', { sz: 2, space: 0 });
+      '<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>' + grid + '</w:tblGrid>' + body + '</w:tbl>' + '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="1" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/><w:szCs w:val="2"/></w:rPr></w:pPr></w:p>';
   }
   function buildDocx(bodyXml, landscape) {
     var sect = landscape
