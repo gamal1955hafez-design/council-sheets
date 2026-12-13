@@ -602,7 +602,7 @@ td.noprac .nm.none{color:#bbb}
       body += wP('للفصل الدراسي ' + S.term + ' للعام الجامعي ' + AY + ' م', { align: 'center', b: true, sz: 20 });
       var head2 = [{ t: 'م', b: true }, { t: 'الفرقة / المستوى', b: true }, { t: 'المادة', b: true }, { t: 'الجزء', b: true }, { t: 'أسماء السادة الممتحنين', b: true, span: 3 }];
       var b2 = [];
-      var krows = (ki === 1) ? rows.filter(function (c) { return c.in_practical !== false; }) : rows.filter(function (c) { return c.in_oral !== false; });
+      var krows = (ki === 1) ? rows.filter(function (x) { return x.c.in_practical !== false; }) : rows.filter(function (x) { return x.c.in_oral !== false; });
       var cnt = 0;
       krows.forEach(function (r) {
         var pp = splitNames(cellValue(kind, r.c.offering_id, 'parts', PARTS));
