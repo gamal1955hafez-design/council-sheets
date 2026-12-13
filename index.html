@@ -430,7 +430,7 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
   function wP(text, o) {
     o = o || {};
     var ppr = '<w:pPr><w:bidi/><w:jc w:val="' + (o.align || 'right') + '"/>' +
-      (o.space ? '<w:spacing w:before="' + o.space + '" w:after="' + o.space + '"/>' : '<w:spacing w:before="40" w:after="40"/>') + '</w:pPr>';
+      (o.space !== undefined ? '<w:spacing w:before="' + o.space + '" w:after="' + o.space + '"/>' : '<w:spacing w:before="40" w:after="40"/>') + '</w:pPr>';
     return '<w:p>' + ppr + (text === '' ? '' : wRun(text, o)) + '</w:p>';
   }
   function wCell(cell, w) {
@@ -439,8 +439,9 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
       (c.span ? '<w:gridSpan w:val="' + c.span + '"/>' : '') +
       (c.vm === 'restart' ? '<w:vMerge w:val="restart"/>' : (c.vm === 'cont' ? '<w:vMerge/>' : '')) +
       (c.shade ? '<w:shd w:val="clear" w:color="auto" w:fill="' + c.shade + '"/>' : '') +
+      '<w:tcMar><w:top w:w="15" w:type="dxa"/><w:bottom w:w="15" w:type="dxa"/><w:start w:w="40" w:type="dxa"/><w:end w:w="40" w:type="dxa"/></w:tcMar>' +
       '<w:vAlign w:val="center"/></w:tcPr>';
-    return '<w:tc>' + tcpr + wP(c.t == null ? '' : c.t, { b: c.b, sz: c.sz || 20, align: c.align || 'center' }) + '</w:tc>';
+    return '<w:tc>' + tcpr + wP(c.t == null ? '' : c.t, { b: c.b, sz: c.sz || 18, align: c.align || 'center', space: 0 }) + '</w:tc>';
   }
   function wTable(rows, widths, opts) {
     opts = opts || {};
@@ -456,7 +457,7 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
         if (isHead && cell.b === undefined) cell.b = true;
         return wCell(cell, widths[ci] || 1200);
       }).join('');
-      return '<w:tr>' + cells + '</w:tr>';
+      return '<w:tr>' + (opts.rowH ? '<w:trPr><w:trHeight w:val="' + opts.rowH + '" w:hRule="atLeast"/></w:trPr>' : '') + cells + '</w:tr>';
     }).join('');
     return '<w:tbl><w:tblPr><w:bidiVisual/><w:tblW w:w="' + total + '" w:type="dxa"/>' + borders +
       '<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>' + grid + '</w:tblGrid>' + body + '</w:tbl>' + wP('');
@@ -573,7 +574,7 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
           b2.push(row);
         });
       });
-      body += wTable([head2].concat(b2), [500, 1400, 1900, 1600, 1500, 1500, 1500], { headerRows: 1 });
+      body += wTable([head2].concat(b2), [500, 1400, 1900, 1600, 1500, 1500, 1500], { headerRows: 1, rowH: 300 });
       body += signXml(true);
       if (ki === 0) body += '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
     });
