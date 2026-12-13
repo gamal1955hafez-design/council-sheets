@@ -147,7 +147,7 @@ td.noprac .nm.none{color:#bbb}
   var TERMS = ['الأول', 'الثاني'];
   var LEVELS = ['الفرقة الأولى', 'الفرقة الثانية', 'الفرقة الثالثة', 'الفرقة الرابعة'];
   var AY = '2026 - 2027';
-  var S = { units: [], members: [], memberships: [], courses: [], cells: {}, unit: '', term: '', me: null };
+  var S = { units: [], members: [], memberships: [], courses: [], cells: {}, signs: {}, unit: '', term: '', me: null };
 
   function $(s) { return document.querySelector(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
@@ -173,6 +173,7 @@ td.noprac .nm.none{color:#bbb}
     S.term = S.term || TERMS[0];
     S.cells = {};
     (d.cells || []).forEach(function (x) { S.cells[ck(x.kind, x.offering_id, x.field)] = x.value; });
+    S.signs = d.signs || {};
   }
   var token = null;
   function authHeaders() { return token ? { Authorization: 'Bearer ' + token } : {}; }
@@ -279,12 +280,12 @@ td.noprac .nm.none{color:#bbb}
       '<div class="sh-c3">قسم: الجمباز والتمرينات والتعبير الحركي والعروض الرياضية</div></div><div class="rule"></div>';
   }
   function sig(extra) {
-    var s = '<div class="sign"><div><span>رئيس القسم</span><b class="sig" contenteditable="true" data-sign="head">أ.د/ إيمان حافظ</b></div>' +
-      '<div><span>وكيل الكلية لشئون التعليم والطلاب</span><b class="sig" contenteditable="true" data-sign="vice">أ.د/ فاطمة بسيوني</b></div>' +
-      '<div><span>يعتمد، عميد الكلية</span><b class="sig" contenteditable="true" data-sign="dean">أ.د/ هاني سعيد عبدالمنعم</b></div></div>';
+    var s = '<div class="sign"><div><span>رئيس القسم</span><b class="sig" contenteditable="true" data-sign="head">' + esc(signVal('head', 'أ.د/ إيمان حافظ')) + '</b></div>' +
+      '<div><span>وكيل الكلية لشئون التعليم والطلاب</span><b class="sig" contenteditable="true" data-sign="vice">' + esc(signVal('vice', 'أ.د/ فاطمة بسيوني')) + '</b></div>' +
+      '<div><span>يعتمد، عميد الكلية</span><b class="sig" contenteditable="true" data-sign="dean">' + esc(signVal('dean', 'أ.د/ هاني سعيد عبدالمنعم')) + '</b></div></div>';
     if (extra) {
-      s += '<div class="sign"><div><span>نائب رئيس الجامعة لشئون التعليم والطلاب</span><b class="sig" contenteditable="true" data-sign="vicepres">أ.د/ …………</b></div>' +
-        '<div><span>رئيس الجامعة</span><b class="sig" contenteditable="true" data-sign="pres">أ.د/ …………</b></div></div>';
+      s += '<div class="sign"><div><span>نائب رئيس الجامعة لشئون التعليم والطلاب</span><b class="sig" contenteditable="true" data-sign="vicepres">' + esc(signVal('vicepres', 'أ.د/ …………')) + '</b></div>' +
+        '<div><span>رئيس الجامعة</span><b class="sig" contenteditable="true" data-sign="pres">' + esc(signVal('pres', 'أ.د/ …………')) + '</b></div></div>';
     }
     return s;
   }
@@ -456,8 +457,15 @@ td.noprac .nm.none{color:#bbb}
     if (!t || !t.getAttribute) return;
     if (t.getAttribute('data-sign')) {
       var k = t.getAttribute('data-sign'); var v = (t.textContent || '').trim() || 'أ.د/ …………';
-      try { localStorage.setItem('sign:' + k, v); } catch (err) {}
+      S.signs[k] = v;
       [].slice.call(document.querySelectorAll('[data-sign="' + k + '"]')).forEach(function (x) { x.textContent = v; });
+      setSaveState('saving');
+      fetch(SB_URL + '/rest/v1/rpc/gc_save_sign', { method: 'POST',
+        headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_code: savedCode(), p_key: k, p_value: v, p_who: (S.me && S.me.name) || null }) })
+        .then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); })
+        .then(function (d) { if (!d || !d.ok) throw new Error('bad'); setSaveState('saved'); })
+        .catch(function () { setSaveState('error'); });
       return;
     }
     if (t.classList.contains('ptxt')) {
@@ -598,7 +606,7 @@ td.noprac .nm.none{color:#bbb}
     }
     return out;
   }
-  function signVal(k, d) { try { return localStorage.getItem('sign:' + k) || d; } catch (e) { return d; } }
+  function signVal(k, d) { var v = (S.signs && S.signs[k]); return (v === undefined || v === null || v === '') ? d : v; }
 
   function docxRows() {
     var rows = coursesOf();
