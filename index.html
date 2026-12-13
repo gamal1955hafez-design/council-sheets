@@ -97,10 +97,10 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
 <div class="wrap">
   <div id="loginbox" class="login">
     <h1>تشكيلات القسم — أوراق للطباعة</h1>
-    <p>أداة مستقلة لتشكيل الخطة واللجان. الدخول بحساب مجلس القسم.</p>
+    <p>اكتب اسمك وادخل على طول.</p>
     <form id="lf">
-      <label><span>اسم المستخدم</span><input id="u" autocomplete="username"></label>
-      <label><span>كلمة المرور</span><input id="p" type="password" autocomplete="current-password"></label>
+      <label><span>الاسم</span><input id="u" autocomplete="name" placeholder="اسمك"></label>
+      <label id="codeRow" hidden><span>كود القسم (أول مرة بس)</span><input id="p" inputmode="numeric" autocomplete="off" placeholder="كود القسم"></label>
       <button id="lb" type="submit">دخول</button>
       <p class="err" id="le" hidden></p>
     </form>
@@ -112,6 +112,7 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
       <select id="term"></select>
       <span class="sp"></span>
       <span class="hint">اضغط السهم ▾ جنب أي خانة لاختيار الأسماء</span>
+      <button class="btn ghost" id="changename" type="button">تغيير الاسم</button>
       <button class="btn ghost" id="print">طباعة / PDF</button>
       <button class="btn" id="word">تنزيل Word</button>
     </div>
@@ -135,6 +136,23 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
   function splitNames(v) { return String(v || '').split(/[،,؛;]/).map(function (x) { return x.trim(); }).filter(Boolean); }
 
   /* ---------- data ---------- */
+  var CODE_KEY = 'sheets_code', NAME_KEY = 'sheets_name';
+  function savedCode() { try { return localStorage.getItem(CODE_KEY) || ''; } catch (e) { return ''; } }
+  function savedName() { try { return localStorage.getItem(NAME_KEY) || ''; } catch (e) { return ''; } }
+  async function bootData(code) {
+    var r = await fetch(SB_URL + '/rest/v1/rpc/gc_boot', { method: 'POST',
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_code: code }) });
+    if (!r.ok) throw new Error('http_' + r.status);
+    var d = await r.json();
+    if (!d || !d.members) throw new Error('bad_code');
+    return d;
+  }
+  function applyData(d) {
+    S.units = d.units || []; S.members = d.members || []; S.memberships = d.memberships || []; S.courses = d.courses || [];
+    S.unit = S.unit || (S.units[0] && S.units[0].id) || '';
+    S.term = S.term || TERMS[0];
+  }
   var token = null;
   function authHeaders() { return token ? { Authorization: 'Bearer ' + token } : {}; }
   async function api(path, opts) {
@@ -151,33 +169,8 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
     if (!r.ok) throw new Error('load_failed');
     return r.json();
   }
-  async function login(u, p) {
-    var email = await api('/rest/v1/rpc/gc_login_email', { method: 'POST', body: { p_username: u } });
-    if (!email) throw new Error('bad_user');
-    var res = await api('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: email, password: p } });
-    token = res.access_token;
-    var me = await fetch(SB_URL + '/rest/v1/gc_users?select=*&id=eq.' + res.user.id, { headers: Object.assign({ apikey: SB_KEY }, authHeaders()) }).then(function (r) { return r.json(); });
-    if (!me || !me.length) throw new Error('no_profile');
-    S.me = me[0];
-    try { localStorage.setItem('sheets_token', res.access_token); localStorage.setItem('sheets_me', JSON.stringify(me[0])); } catch (e) {}
-  }
-  async function load() {
-    S.units = await q('gc_units?select=*&order=sort');
-    S.members = await q('gc_members?select=*&order=sort');
-    S.memberships = await q('gc_memberships?select=*');
-    var masters = await q('gc_courses?select=*&order=sort');
-    var offers = await q('gc_course_units?select=*&order=sort');
-    var byId = {}; masters.forEach(function (m) { byId[m.id] = m; });
-    S.courses = offers.map(function (o) {
-      var m = byId[o.course_id] || {};
-      return { offering_id: o.id, unit_id: o.unit_id, level: o.level, term: o.term,
-        name: m.name || '', code: m.code || '',
-        professor: o.professor || '', theory: o.theory_teacher || '', practical: o.practical_teacher || '',
-        hours_theory: m.hours_theory, hours_practical: m.hours_practical, sections: o.sections };
-    });
-    S.unit = S.unit || (S.units[0] && S.units[0].id) || '';
-    S.term = S.term || TERMS[0];
-  }
+  async function load() { /* data comes from bootData() */ }
+
   function unitName(id) { var u = S.units.filter(function (x) { return x.id === id; })[0]; return u ? u.name : ''; }
   function staffList() {
     var out = [];
@@ -318,6 +311,13 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
 
   /* ---------- picker ---------- */
   var TP = { cell: null, q: '' };
+  var RECENT_KEY = 'recent:names';
+  function recentList() { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]') || []; } catch (e) { return []; } }
+  function pushRecent(n) {
+    var l = recentList().filter(function (x) { return x !== n; });
+    l.unshift(n);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(l.slice(0, 12))); } catch (e) {}
+  }
   function tp() { var el = document.getElementById('tp'); if (!el) { el = document.createElement('div'); el.id = 'tp'; el.className = 'tp'; el.hidden = true; document.body.appendChild(el); } return el; }
   function tpClose() { tp().hidden = true; TP.cell = null; TP.q = ''; }
   function tpRender() {
@@ -327,17 +327,28 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
     var q = TP.q.trim();
     var staff = staffList().filter(function (s) { return !q || s.label.indexOf(q) >= 0; });
     var groups = {}; staff.forEach(function (s) { (groups[s.unit] = groups[s.unit] || []).push(s); });
-    var list = Object.keys(groups).map(function (g) {
-      return '<div class="tp-grp">' + esc(g) + '</div>' + groups[g].map(function (s) {
-        var on = chosen.indexOf(s.label) >= 0;
-        return '<button type="button" class="tp-item' + (on ? ' on' : '') + '" data-name="' + esc(s.label) + '"><span class="tick">' + (on ? '✓' : '') + '</span><span>' + esc(s.label) + '</span></button>';
-      }).join('');
+    var itemHtml = function (s) {
+      var on = chosen.indexOf(s.label) >= 0;
+      return '<button type="button" class="tp-item' + (on ? ' on' : '') + '" data-name="' + esc(s.label) + '"><span class="tick">' + (on ? '✓' : '') + '</span><span>' + esc(s.label) + '</span></button>';
+    };
+    var rec = recentList().filter(function (n) { return !q || n.indexOf(q) >= 0; }).slice(0, 8);
+    var recHtml = rec.length ? '<div class="tp-grp">المستخدمة قبل كده</div>' + rec.map(function (n) { return itemHtml({ label: n }); }).join('') : '';
+    var list = recHtml + Object.keys(groups).map(function (g) {
+      return '<div class="tp-grp">' + esc(g) + '</div>' + groups[g].map(itemHtml).join('');
     }).join('');
     el.innerHTML = '<input class="tp-q" placeholder="ابحث بالحرف…" value="' + esc(TP.q) + '"><div class="tp-list">' + (list || '<p style="margin:8px;font-size:12.5px">لا يوجد اسم مطابق</p>') + '</div>' +
       '<div class="tp-foot"><button type="button" class="tp-done">تم</button><button type="button" class="tp-clear">مسح الخانة</button></div>';
     el.hidden = false;
     var inp = el.querySelector('.tp-q');
     inp.addEventListener('input', function () { TP.q = this.value; tpRender(); var i2 = tp().querySelector('.tp-q'); i2.focus(); i2.setSelectionRange(i2.value.length, i2.value.length); });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); tpClose(); return; }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        var first = el.querySelector('.tp-item');
+        if (first) first.click(); else tpClose();
+      }
+    });
     setTimeout(function () { inp.focus(); }, 30);
   }
   function tpOpen(btn) {
@@ -366,7 +377,12 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
       var i = names.indexOf(name);
       if (i >= 0) names.splice(i, 1); else names.push(name);
       TP.cell.setAttribute('data-names', names.join('، '));
-      paint(TP.cell); persist(TP.cell); tpRender(); return;
+      paint(TP.cell); persist(TP.cell);
+      var on = names.indexOf(name) >= 0;
+      t.classList.toggle('on', on);
+      var tk = t.querySelector('.tick'); if (tk) tk.textContent = on ? '✓' : '';
+      if (on) pushRecent(name);
+      return;
     }
     if (t.classList.contains('tp-done')) { tpClose(); return; }
     if (t.classList.contains('tp-clear')) { if (TP.cell) { TP.cell.setAttribute('data-names', ''); paint(TP.cell); persist(TP.cell); tpRender(); } return; }
@@ -634,23 +650,53 @@ td.part .ptxt:focus{border-bottom-color:var(--green);background:#f7f4ea}
     $('#term').value = S.term;
   }
 
+  function enterApp(name) {
+    S.me = { name: name || '' };
+    $('#loginbox').hidden = true; $('#app').hidden = false;
+    fillSelectors(); render();
+  }
+
   $('#lf').addEventListener('submit', async function (ev) {
     ev.preventDefault();
     var err = $('#le'); err.hidden = true;
-    var btn = $('#lb'); btn.disabled = true; btn.textContent = 'جارٍ الدخول…';
-    try { await login($('#u').value.trim(), $('#p').value); await load(); $('#loginbox').hidden = true; $('#app').hidden = false; fillSelectors(); render(); }
-    catch (ex) { err.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة'; err.hidden = false; }
-    finally { btn.disabled = false; btn.textContent = 'دخول'; }
+    var name = $('#u').value.trim();
+    var code = (($('#p').value || '').trim() || savedCode());
+    if (!name) { err.textContent = 'اكتب اسمك الأول'; err.hidden = false; return; }
+    var btn = $('#lb'); btn.disabled = true; btn.textContent = 'جارٍ الفتح…';
+    try {
+      var d = await bootData(code);
+      applyData(d);
+      try { localStorage.setItem(CODE_KEY, code); localStorage.setItem(NAME_KEY, name); } catch (e) {}
+      enterApp(name);
+    } catch (ex) {
+      err.textContent = (ex && ex.message === 'bad_code') ? 'كود القسم غلط' : 'تعذّر الفتح، حاول تاني';
+      err.hidden = false;
+    } finally { btn.disabled = false; btn.textContent = 'دخول'; }
   });
 
   async function boot() {
-    var tk = null, me = null;
-    try { tk = localStorage.getItem('sheets_token'); me = JSON.parse(localStorage.getItem('sheets_me') || 'null'); } catch (e) {}
-    if (!tk || !me) { $('#loginbox').hidden = false; return; }
-    token = tk; S.me = me;
-    try { await load(); } catch (e) { $('#loginbox').hidden = false; return; }
-    $('#loginbox').hidden = true; $('#app').hidden = false; fillSelectors(); render();
+    var code = savedCode(), nm = savedName();
+    if (nm) $('#u').value = nm;
+    if (!code) { $('#codeRow').hidden = false; $('#loginbox').hidden = false; return; }
+    $('#codeRow').hidden = true;
+    try {
+      var d = await bootData(code);
+      applyData(d);
+      if (!nm) { $('#loginbox').hidden = false; return; }
+      enterApp(nm);
+    } catch (e) {
+      try { localStorage.removeItem(CODE_KEY); } catch (er) {}
+      $('#codeRow').hidden = false; $('#loginbox').hidden = false;
+    }
   }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('#changename');
+    if (!b) return;
+    try { localStorage.removeItem(NAME_KEY); } catch (er) {}
+    $('#app').hidden = true; $('#loginbox').hidden = false; $('#codeRow').hidden = true;
+    $('#u').value = ''; $('#u').focus();
+  });
   window.__buildDocxSheets = buildDocxSheets;
   boot();
 })();
