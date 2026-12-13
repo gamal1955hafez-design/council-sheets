@@ -123,6 +123,7 @@ td.noprac .nm.none{color:#bbb}
       <span class="hint">اضغط السهم ▾ جنب أي خانة لاختيار الأسماء</span>
       <button class="btn ghost" id="changename" type="button">تغيير الاسم</button>
       <button class="btn ghost" id="classify" type="button">تصنيف المقررات</button>
+      <span class="hint" id="save-state"></span>
       <button class="btn ghost" id="print">طباعة / PDF</button>
       <button class="btn" id="word">تنزيل Word</button>
     </div>
@@ -146,7 +147,7 @@ td.noprac .nm.none{color:#bbb}
   var TERMS = ['الأول', 'الثاني'];
   var LEVELS = ['الفرقة الأولى', 'الفرقة الثانية', 'الفرقة الثالثة', 'الفرقة الرابعة'];
   var AY = '2026 - 2027';
-  var S = { units: [], members: [], memberships: [], courses: [], unit: '', term: '', me: null };
+  var S = { units: [], members: [], memberships: [], courses: [], cells: {}, unit: '', term: '', me: null };
 
   function $(s) { return document.querySelector(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
@@ -170,6 +171,8 @@ td.noprac .nm.none{color:#bbb}
     S.units = d.units || []; S.members = d.members || []; S.memberships = d.memberships || []; S.courses = d.courses || [];
     S.unit = S.unit || (S.units[0] && S.units[0].id) || '';
     S.term = S.term || TERMS[0];
+    S.cells = {};
+    (d.cells || []).forEach(function (x) { S.cells[ck(x.kind, x.offering_id, x.field)] = x.value; });
   }
   var token = null;
   function authHeaders() { return token ? { Authorization: 'Bearer ' + token } : {}; }
@@ -212,17 +215,50 @@ td.noprac .nm.none{color:#bbb}
   }
 
   /* ---------- store ---------- */
-  function key(kind) { return 'sheets:' + kind + ':' + S.unit + ':' + S.term; }
-  function get(kind) { try { return JSON.parse(localStorage.getItem(key(kind)) || '{}'); } catch (e) { return {}; } }
-  function put(kind, v) { try { localStorage.setItem(key(kind), JSON.stringify(v)); } catch (e) {} }
+  function ck(kind, id, field) { return kind + '|' + id + '|' + field; }
   function cellValue(kind, id, field, dflt) {
-    var st = get(kind);
-    var row = st[id] || {};
-    return row[field] !== undefined ? row[field] : (dflt || '');
+    var v = S.cells[ck(kind, id, field)];
+    return (v === undefined || v === null) ? (dflt || '') : v;
+  }
+  var saveTimer = null, saveQueue = {}, saveState = 'idle';
+  function setSaveState(s) {
+    saveState = s;
+    var el = document.getElementById('save-state');
+    if (!el) return;
+    el.textContent = s === 'saving' ? 'جارٍ الحفظ…' : (s === 'saved' ? 'محفوظ ✓' : (s === 'error' ? 'مش محفوظ — جرّب تاني' : ''));
+    el.style.color = s === 'error' ? '#b3261e' : '#5b7a6a';
   }
   function setCell(kind, id, field, val) {
-    var st = get(kind); st[id] = st[id] || {}; st[id][field] = val; put(kind, st);
+    S.cells[ck(kind, id, field)] = val;
+    saveQueue[ck(kind, id, field)] = { kind: kind, id: id, field: field, val: val };
+    setSaveState('saving');
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushSaves, 500);
   }
+  async function flushSaves() {
+    var items = Object.keys(saveQueue).map(function (k) { return saveQueue[k]; });
+    saveQueue = {};
+    if (!items.length) return;
+    var failed = [];
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      try {
+        var r = await fetch(SB_URL + '/rest/v1/rpc/gc_save_cell', { method: 'POST',
+          headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p_code: savedCode(), p_offering: it.id, p_kind: it.kind, p_field: it.field, p_value: it.val, p_who: (S.me && S.me.name) || null }) });
+        if (!r.ok) throw new Error('http');
+        var d = await r.json();
+        if (!d || !d.ok) throw new Error('bad');
+      } catch (e) { failed.push(it); }
+    }
+    if (failed.length) {
+      failed.forEach(function (it) { saveQueue[ck(it.kind, it.id, it.field)] = it; });
+      setSaveState('error');
+    } else {
+      setSaveState('saved');
+    }
+  }
+  window.addEventListener('beforeunload', function () { if (Object.keys(saveQueue).length) flushSaves(); });
 
   /* ---------- cells ---------- */
   function namesCell(kind, id, field, dflt, lbl, max) {
